@@ -1,0 +1,18 @@
+# APIキー(GitHub では Secrets に登録する)
+.env
+
+# BGM・効果音: 配布元の規約で再配布が禁止されているため、リポジトリに入れない(公開版は音なしで動く)
+public/audio/
+
+# 手元だけのファイル
+public/index.backup-before-redesign.html
+仕様.xlsx
+動画/
+~$*
+*.tmp
+
+# 前の版(サーバー版)のプールの置き場所。今は public/data/ を使う
+data/pool.json
+data/pool-en.json
+
+node_modules/

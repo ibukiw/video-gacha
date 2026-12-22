@@ -1,0 +1,66 @@
+# 動画のプールを毎日更新して、GitHub Pages に公開する
+# ・毎日(YouTube API の1日の上限がリセットされた後): update.js でプールを更新 → コミット → 公開
+# ・main に push したとき: 更新はせず、公開だけ
+# ・手動実行(Actions タブの「Run workflow」): 更新 → 公開
+name: Update and deploy
+
+on:
+  schedule:
+    - cron: '30 8 * * *' # UTC 8:30(日本時間 17:30)。APIの上限は太平洋時間の0時(UTC 7時か8時)にリセットされる
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: update-and-deploy
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Update the video pool
+        run: node update.js
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      - name: Commit the updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data data
+          if git diff --cached --quiet; then
+            echo "No changes"
+          else
+            git commit -m "Update video pool ($(date -u +%Y-%m-%d))"
+            git push
+          fi
+
+  deploy:
+    needs: update
+    # 更新が成功したとき、または push で更新を飛ばしたときに公開する
+    if: always() && (needs.update.result == 'success' || needs.update.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main # 更新でコミットしたばかりのデータも含める
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: deployment
+        uses: actions/deploy-pages@v4

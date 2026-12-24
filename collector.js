@@ -275,6 +275,9 @@ function canSearch() {
 }
 const quotaText = () => `本日 ${usage.units.toLocaleString()}/${DAILY_QUOTA.toLocaleString()}ユニット・検索${usage.searches}回`;
 
+const KEY_ERROR_REASONS = ['keyInvalid', 'keyExpired', 'accessNotConfigured', 'forbidden', 'ipRefererBlocked'];
+let keyError = null;
+
 async function api(endpoint, params) {
   if (!KEY) throw new Error('YOUTUBE_API_KEY が設定されていません');
   rollDay();
@@ -291,7 +294,10 @@ async function api(endpoint, params) {
       saveState();
       console.log('APIの1日の上限に達しました');
     }
-    throw new Error(body.error?.message || `API ${res.status}`);
+    const msg = body.error?.message || `API ${res.status}`;
+    // キーそのものが使えないときは記録して、update.js が失敗として終われるようにする
+    if (body.error?.errors?.some((e) => KEY_ERROR_REASONS.includes(e.reason)) || /API key/i.test(msg)) keyError = msg;
+    throw new Error(msg);
   }
   return body;
 }
@@ -422,4 +428,4 @@ function saveAll() {
   saveState();
 }
 
-module.exports = { REGIONS, REGION_LIST, refreshStale, importPopular, refillNeediest, canSearch, saveAll, quotaText, hasKey: () => !!KEY };
+module.exports = { REGIONS, REGION_LIST, refreshStale, importPopular, refillNeediest, canSearch, saveAll, quotaText, hasKey: () => !!KEY, get keyError() { return keyError; } };

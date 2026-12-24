@@ -34,4 +34,9 @@ if (!C.hasKey()) {
   }
   C.saveAll();
   console.log(`更新が終わりました(${sizes()} / 検索${n}回 / ${C.quotaText()} / ${Math.round((Date.now() - started) / 1000)}秒)`);
+  if (C.keyError) {
+    console.error(`APIキーが使えません: ${C.keyError}`);
+    console.error('GitHub の Settings → Secrets and variables → Actions で YOUTUBE_API_KEY を確かめてください。');
+    process.exit(1);
+  }
 })().catch((e) => { console.error(e); C.saveAll(); process.exit(1); });
